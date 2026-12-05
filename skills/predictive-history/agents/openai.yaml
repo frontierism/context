@@ -1,0 +1,4 @@
+interface:
+  display_name: "Predictive History"
+  short_description: "Turn Predictive History lectures into Notion notes"
+  default_prompt: "Use $predictive-history to create or update this lecture in Notion with layered notes, native embeds, and verified sources."

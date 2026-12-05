@@ -1,0 +1,4 @@
+interface:
+  display_name: "Civilization (compatibility)"
+  short_description: "Resume existing Civilization notes in Notion"
+  default_prompt: "Use $civilization-lecture to update my existing Civilization Notion pages using the shared Predictive History workflow."

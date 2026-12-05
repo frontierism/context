@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spotify Podcast to Notion"
+  short_description: "Spotify entrypoint for the shared Research Library"
+  default_prompt: "Use $spotify-podcast-to-notion to analyze this Spotify episode and save it in my shared Notion Research Library using the source-to-notion workflow."

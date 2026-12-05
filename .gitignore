@@ -22,3 +22,35 @@ rustc-ice-*.txt
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+# Claude Code and Codex: agent worktrees and local settings stay out of this public repo
+.claude/worktrees/
+.claude/settings.local.json
+.codex/worktrees/
+.codex/settings.local.json
+
+# macOS
+.DS_Store
+
+# Local secrets and private files; examples must contain only fake placeholders
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+.secrets/
+.private/
+*.private
+*.private.*
+credentials.json
+service-account*.json
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Python caches
+__pycache__/
+*.py[cod]

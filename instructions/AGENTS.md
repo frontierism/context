@@ -1,0 +1,22 @@
+# Frontierism organization
+
+`~/Developer/frontierism` is the local home for the [frontierism GitHub organization](https://github.com/frontierism). Give each independent project one GitHub repository and one matching checkout at `~/Developer/frontierism/<repo>`. Keep the organization folder itself outside Git. For new projects, create the GitHub repository in `frontierism` and clone it here.
+
+## New repositories
+
+- Default to public visibility. Use private visibility when Siddharth explicitly requests it.
+- Use GitHub's default Git object format, SHA-1. Let GitHub initialize new repositories or verify a local initialization with `git rev-parse --show-object-format`.
+- Start each repo with GitHub's Rust `.gitignore` template, an MIT `LICENSE`, and a `README.md` that explains the project's purpose and how to use it. The GitHub CLI can initialize all three with `--gitignore Rust --license mit --add-readme`.
+- Prefer Rust for new programming work unless Siddharth specifies another language. Follow the language and conventions of existing code when maintaining it.
+
+## Working across repositories
+
+- Check that `origin` points to the matching `frontierism/<repo>`. Check local changes before syncing, fetch upstream, and use fast-forward updates where possible. After authorized changes, review the staged diff, commit the intended files, and push to the matching remote.
+- Keep credentials, private account data, confidential work material, and local app state out of public commits. Use published identity details for commit metadata.
+- Put shared repository guidance in `AGENTS.md` and have `CLAUDE.md` import it with `@AGENTS.md`. Keep shared skills in `frontierism/context` so Claude Code and Codex can use the same source.
+
+## Personal tooling
+
+- In Codex and ChatGPT Work, use the built-in browser. Use Chrome when Siddharth asks or when the required signed-in session is only available there.
+- Use Cursor or Grok Build for GUI editing and Vim for terminal and Git editing. Maintain the Mac configuration in `frontierism/setup`.
+- Use Notion as the primary reading and editing workspace. Use Obsidian for explicitly requested local copies or tasks. Keep Notion hubs and nested collections in list views, and omit page icons on study pages and guides.

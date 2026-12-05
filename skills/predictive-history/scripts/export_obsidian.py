@@ -1,0 +1,1 @@
+../../notion-to-obsidian/scripts/export_obsidian.py
