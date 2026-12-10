@@ -14,6 +14,7 @@
 - Check that `origin` points to the matching `frontierism/<repo>`. Check local changes before syncing, fetch upstream, and use fast-forward updates where possible. After authorized changes, review the staged diff, commit the intended files, and push to the matching remote.
 - Keep credentials, private account data, confidential work material, and local app state out of public commits. Use published identity details for commit metadata.
 - Put shared repository guidance in `AGENTS.md` and have `CLAUDE.md` import it with `@AGENTS.md`. Keep shared skills in `frontierism/context` so Claude Code and Codex can use the same source.
+- Codex may save useful chat artifacts in `~/Developer/frontierism/research` for future reference. Include only material suitable for public sharing.
 
 ## Personal tooling
 
