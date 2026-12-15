@@ -90,6 +90,8 @@ Prepare the complete local draft and validate it before writing. On a successful
 
 For an update, fetch the page first. Replace only the agent-managed region or the known content that the user authorized updating. Preserve personal annotations, study progress, comments, reviewed Connections sections, inline links, and unrelated blocks. Reconcile against the last saved readback instead of blindly republishing an older draft. If source changes undermine an existing connection, record it for a targeted review; do not silently drop the section. If new user edits conflict with a proposed rewrite, finish the independent work and surface the concrete conflict instead of deleting their work.
 
+If the source has changed, distinguish the date of the lecture, the source edition and the date the note was prepared. Keep useful older illustrations and files labeled by edition. Check their contents, avoid duplicate embeds, and count current article figures separately. Update references to removed tables or sections. Retain the former ledger and point future work at the verified new snapshot, including the latest guide and source manifest.
+
 Use bounded, backoff retries for transient reads or idempotent updates. Respect service retry hints. After repeated unchanged failures, retain the validated draft and exact checkpoint; do not create alternate duplicate pages as a workaround.
 
 ## Verification
@@ -134,6 +136,8 @@ python3 scripts/audit_course.py --archive /private/library/game-theory \
 For navigation checks, store `notes.navigation.previous` and `.next` as actual neighboring page IDs, omitting the absent neighbor at either end. The visible body must contain those targets. Native Notion mentions are preferable to ordinary links for internal navigation.
 
 Record file uploads in `notes.attachments` as the connector returned them, including `filename` and `markdown_source`. The readback helper accepts conversion from that exact upload source to a Notion file-block URI only when the filename matches. This checks that the attachment reference survived; it does not independently download and hash Notion's uploaded bytes.
+
+For an additional native check where available, use `ntn api -X GET "/v1/blocks/$page_id/children" page_size==100`. Follow pagination and inspect child blocks inside toggles and columns. Check that answers belong to the right questions and that images, files and mentions have the intended types and targets. Omit signed file URLs from saved diagnostics.
 
 ## Appearance
 

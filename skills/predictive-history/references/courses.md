@@ -72,6 +72,19 @@ The helper follows public Ghost `rel=next` links, inventories every card, checks
 
 For YouTube, use available metadata/transcript tools or `yt-dlp` if installed. Match by printed number, title, and subject; record unavailable entries, fixes, extras, and unmatched articles. Choose a corrected video variant explicitly. Do not infer episode identity from playlist position or claim video/audio review from metadata. If only a playlist is provided, discover its matching article collection first. If an article is absent, use an authorized available transcript source and record the source type; the bundled HTML extractor does not download video or extract YouTube transcripts. Do not pass a video-only source through the HTML validator with invented article fields.
 
+## Compare editions
+
+For a full review, run the extractor with the same private course profile and a new, empty output directory. Keep the previous publication intact. Compare the last published archive with the new extraction before drafting.
+
+```sh
+python3 scripts/compare_sources.py /private/course/previous /private/course/current \
+  > /private/course/changes.json
+```
+
+The first directory needs its prior notes. Both need a complete inventory and each article’s extracted JSON, text and HTML. An identity conflict or unreadable snapshot fails the command. A successful run produces a review list, including changed text and markup, passage links that lost their targets, image changes, table counts and appended lectures. Download figures for both editions to compare their bytes. Missing image hashes leave that comparison open.
+
+Check the live Notion copy too. Re-read changed passages even where the heading ID survived. For a single lecture, do the same comparison on its own files without running a whole-course command. If checking recordings, match their IDs first. Caption comparisons can flag missing stretches or altered wording. Record where listening, viewing or independent verification is still needed.
+
 ## Resume and migration
 
 Read the course profile, complete inventory, and per-item ledger before assigning workers. A subset extraction retains the complete expected inventory, and final course audits fail for missing items. Scope worker assignments by course ID and exact source URL as well as ordinal.

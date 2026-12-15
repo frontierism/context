@@ -8,11 +8,33 @@ import argparse
 import json
 import re
 from pathlib import Path
-from urllib.parse import unquote, urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit
 
 from record_readback import normalize
 from validate_notes import load_object, normalized_url, validate
 from course_config import inventory_entries, load_course, url_key
+
+
+def public_headings(sources):
+    index = {}
+    for source in sources:
+        ids = {unquote(h['source_id']) for h in source.get('headings', []) if h.get('source_id')}
+        for key in ('source_url', 'canonical_url'):
+            if source.get(key):
+                index[normalized_url(source[key])] = ids
+    return index
+
+
+def check_passages(content, headings):
+    """Resolve each public fragment against its own article, including links across lectures."""
+    count, missing = 0, []
+    for url in re.findall(r'https?://[^\s)>"\]]+', content):
+        key, fragment = normalized_url(url), urlsplit(url).fragment
+        if key in headings and fragment:
+            count += 1
+            if unquote(fragment) not in headings[key]:
+                missing.append(url)
+    return count, missing
 
 
 def audit_course(root, published=False, navigation=False):
@@ -79,12 +101,7 @@ def audit_course(root, published=False, navigation=False):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f'{number:02d}: {exc}')
 
-    sources = {}
-    for source, _ in records.values():
-        ids = {unquote(h['source_id']) for h in source.get('headings', []) if h.get('source_id')}
-        for key in ['source_url', 'canonical_url']:
-            if source.get(key):
-                sources[normalized_url(source[key])] = ids
+    sources = public_headings(source for source, _ in records.values())
     page_ids = [(n.get('publication', {}).get('page_id') or '').replace('-', '').lower() for _, n in records.values()]
     if published and ('' in page_ids or len(page_ids) != len(set(page_ids))):
         errors.append('Missing or duplicate published page identities')
@@ -95,13 +112,9 @@ def audit_course(root, published=False, navigation=False):
     if len(canonical_urls) != len(set(canonical_urls)):
         errors.append('Duplicate canonical source identities; reconcile redirected or variant articles')
     for number, (_, notes) in records.items():
-        for url in re.findall(r'https?://[^\s)>"\]]+', notes['content']):
-            parts = urlsplit(url)
-            key = normalized_url(urlunsplit((parts.scheme, parts.netloc, parts.path, parts.query, '')))
-            if key in sources and parts.fragment:
-                totals['source_fragments'] += 1
-                if unquote(parts.fragment) not in sources[key]:
-                    errors.append(f'{number:02d}: unknown public source fragment: {url}')
+        count, missing = check_passages(notes['content'], sources)
+        totals['source_fragments'] += count
+        errors.extend(f'{number:02d}: unknown public source fragment: {url}' for url in missing)
         if navigation:
             expected = {}
             for label, neighbor in [('previous', number - 1), ('next', number + 1)]:

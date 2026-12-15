@@ -30,9 +30,9 @@ def unwrap(value):
 def normalize(raw, notes):
     result = unwrap(raw)
     text = result.get('text', '')
-    if result.get('truncated') or raw.get('truncated') or '<unknown ' in text:
+    if result.get('truncated') or raw.get('truncated') or re.search(r'<unknown\b', text):
         raise ValueError('Fetch is truncated or contains unknown blocks')
-    if result.get('unknown_block_count', 0) or result.get('unknown_block_ids'):
+    if any(v.get('unknown_block_count') or v.get('unknown_block_ids') for v in (raw, result)):
         raise ValueError('Fetch has unsupported blocks')
     body_match = re.search(r'<content>\n([\s\S]*?)\n</content>', text)
     props_match = re.search(r'<properties>\n([\s\S]*?)\n</properties>', text)
@@ -47,26 +47,26 @@ def normalize(raw, notes):
     if not equivalent:
         # Accept only known lossless serialization changes. File uploads acquire
         # a stable block URI; require its filename to match the recorded upload.
+        file_pattern = re.compile(r'<file (?:src|source)="([^"]+)"')
+        draft_files = set(file_pattern.findall(notes['content']))
+        attachments = notes.get('attachments', notes.get('publication', {}).get('attachments', []))
+        if len({a['filename'] for a in attachments}) != len(attachments):
+            raise ValueError('Attachment filenames must be unique per page')
+        uploads = {a['filename']: a['markdown_source'] for a in attachments
+                   if a['markdown_source'] in draft_files and a['markdown_source'].startswith('file-upload://')}
+
         def markup(value):
             value = value.replace('```plain text', '```text')
             value = re.sub(r'\\([*$\[\]{}|^~])', r'\1', value)
-            attachments = notes.get('attachments', notes.get('publication', {}).get('attachments', []))
-            uploads = {a['markdown_source']: a['filename'] for a in attachments}
-            names = list(uploads.values())
-            if len(names) != len(set(names)):
-                raise ValueError('Attachment filenames must be unique per page')
+
             def file_source(match):
                 src = match.group(1)
-                if src in uploads:
-                    name = uploads[src]
-                elif src.startswith('notion-file-block://'):
+                if src.startswith('notion-file-block://') and src not in draft_files:
                     name = parse_qs(urlsplit(src).query).get('name', [None])[0]
-                    if name not in names:
-                        return match.group(0)
-                else:
-                    return match.group(0)
-                return '<file src="attachment:' + name + '"'
-            value = re.sub(r'<file src="([^"]+)"', file_source, value)
+                    src = uploads.get(name, src)
+                return '<file src="' + src + '"'
+
+            value = file_pattern.sub(file_source, value)
             return compact(value)
         equivalent = markup(body) == markup(notes['content'])
     if not equivalent:
@@ -75,12 +75,14 @@ def normalize(raw, notes):
     actual_urls = set(re.findall(r'https?://[^\s)>"\]]+', body))
     if expected_urls != actual_urls:
         raise ValueError('URL set changed in readback')
-    for tag in ['details', 'summary', 'callout', 'file', 'columns', 'column']:
+    for tag in ['toggle', 'details', 'summary', 'callout', 'file', 'columns', 'column']:
         if len(re.findall('<' + tag + r'(?:\s|>)', body)) != len(re.findall('<' + tag + r'(?:\s|>)', notes['content'])):
             raise ValueError('Notion structure changed: ' + tag)
     publication = notes.get('publication', {})
     if page_match.group(1).replace('-', '') != publication.get('page_id', '').replace('-', ''):
         raise ValueError('Fetched page differs from publication identity')
+    if publication.get('parent_id') and parent_match.group(1).replace('-', '') != publication['parent_id'].replace('-', ''):
+        raise ValueError('Fetched parent differs from publication identity')
     record = {
         'page_id': publication['page_id'], 'parent_id': parent_match.group(1),
         'lecture_number': properties.get('Lecture'), 'complete': True,
@@ -93,7 +95,7 @@ def normalize(raw, notes):
         }
     }
     if compact(body) != compact(notes['content']):
-        record['verification'].update(content_equivalent=True, content_equivalence_note='Only escaped literal Markdown punctuation, plain-text code language aliases, or recorded attachment upload URIs changed; normalized body, external URLs, structural tags, and attachment filenames match.')
+        record['verification'].update(content_equivalent=True, content_equivalence_note='Only literal punctuation escapes, code language aliases, file attribute spelling or recorded upload URIs changed. Normalized body, external URLs, structural tags and attachment names match.')
     return record
 
 

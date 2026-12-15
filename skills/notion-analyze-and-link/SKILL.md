@@ -19,6 +19,8 @@ Prefer a concise Connections section with a native Notion page mention and a sen
 
 For a requested synthesis, explain common mechanisms, contrasts, assumptions, and unresolved questions in the hub or a clearly named analysis page within it. Link supporting pages beside each comparison. Distinguish the notes' claims, independently verified evidence, and your interpretation. Do not treat repetition across pages as corroboration or silently turn conjecture into fact. A simple linking request does not need a new report or extra page per concept.
 
+For a course-wide study guide, use the existing introduction when available. Let the reader choose by question. Group related questions and link each to its page. Pair two cases where changing one condition might change the answer, and ask what evidence would decide between the explanations. Verify the comparison against both pages. On refresh, check that each question still matches its destination and each page appears where intended.
+
 Prepare exact source/target IDs, evidence, placement, wording, and before/after content privately. Reconcile with existing connections so reruns improve or skip them rather than append duplicates. When parallel review is authorized, assign disjoint source pages, let reviewers read the full target collection, and have one coordinator apply reviewed changes.
 
 Before writing, fetch the page again and compare the edited region with the reviewed snapshot. Apply only the intended analysis/link changes; retain comments, user notes, progress, existing media, source citations, headings, and font. If concurrent edits invalidate the patch, rebase it onto the fresh page or retain the specific conflict without overwriting it. Do not rewrite the whole lecture from a stale draft.

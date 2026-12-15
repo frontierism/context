@@ -15,6 +15,14 @@ Attribute contested generalizations and grand theories: “The lecture argues…
 
 Do not manufacture disagreement either. Explain the particular evidentiary limitation or contested inference rather than attaching a generic warning to every page. Correct a clear transcription error only when the surrounding source or another checked source supports the correction, and record any correction that affects meaning.
 
+## Teach the problem first
+
+Start with the surprising choice, constraint or disagreement that gives the lecture a purpose. Explain what each person knows, wants and can do, or which competing ideas a passage could support. Trace the steps from the starting conditions to the proposed result. Check that this account explains both the main example and the ending. If the conclusion depends on an extra assumption, say what it is.
+
+For example, a village has enough grain for one winter. Why might a fixed levy work after a good harvest and fail after a poor one? Give the learner two harvests, a household minimum and the levy. Let them try the calculation before opening a short worked answer. Explain which assumption changes the result. For a text, change the speaker or audience and ask which interpretation still fits.
+
+Use descriptive links that name what the reader will find. Check the destination and the passage itself. Keep an important factual correction visible with its evidence, even when optional background is folded. An attribution alone can leave a serious falsehood unchallenged.
+
 ## Layered reading
 
 A useful default, adapted to the lecture:

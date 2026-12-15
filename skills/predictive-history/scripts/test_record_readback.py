@@ -38,14 +38,16 @@ class ReadbackTests(unittest.TestCase):
         notes, raw = fixture()
         for mutation in [dict(raw, text=raw['text'].replace('</content>', '')),
                          dict(raw, unknown_block_count=1),
-                         dict(raw, unknown_block_ids=['unread'])]:
+                         dict(raw, unknown_block_ids=['unread']),
+                         {'structuredContent': raw, 'unknown_block_count': 1},
+                         {'structuredContent': raw, 'unknown_block_ids': ['unread']}]:
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 normalize(mutation, notes)
 
     def test_text_or_destination_changes_are_not_ignored(self):
         notes, raw = fixture()
         for old, new in [('complete explanation', 'different explanation'),
-                         ('example.org', 'different.org'), (PAGE, PARENT)]:
+                         ('example.org', 'different.org'), (PAGE, PARENT), (PARENT, PAGE)]:
             changed = dict(raw, text=raw['text'].replace(old, new))
             with self.subTest(old=old), self.assertRaises(ValueError):
                 normalize(changed, notes)
@@ -73,6 +75,18 @@ class ReadbackTests(unittest.TestCase):
         notes, raw = fixture('<file src="file-upload://upload-id"></file>')
         raw['text'] = raw['text'].replace('file-upload://upload-id',
             'notion-file-block://block/file?name=source-record.json')
+        with self.assertRaises(ValueError):
+            normalize(raw, notes)
+
+    def test_source_attribute_accepts_upload_but_preserves_existing_block_identity(self):
+        notes, raw = fixture('<file src="file-upload://id"></file>')
+        notes['attachments'] = [{'markdown_source': 'file-upload://id', 'filename': 'a b.json'}]
+        block = 'notion-file-block://block/file?name=a%20b.json'
+        raw['text'] = raw['text'].replace('src="file-upload://id', 'source="' + block)
+        normalize(raw, notes)
+        notes['content'] = notes['content'].replace('file-upload://id', block)
+        normalize(raw, notes)
+        raw['text'] = raw['text'].replace('://block/', '://other/')
         with self.assertRaises(ValueError):
             normalize(raw, notes)
 
