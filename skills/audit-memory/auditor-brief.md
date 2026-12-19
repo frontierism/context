@@ -6,11 +6,11 @@
 
 You're auditing one of Sid's agent guides in `<guide repo>/agent-context/memory/`. Use the absolute guide repo path provided by the coordinator. This guide was last audited <its date>. Today is <today>.
 
-Your assignment: `<guide>`, lines <from>-<to> (<sections>). Read the whole guide first, and skim the other guides in that folder so you flag duplicates instead of proposing them.
+Your assignment: `<guide>`, lines <from>-<to> (<sections>). Read the shared index and <workstream index or shared route>, then the whole assigned guide. Check matching shared and sibling topics for duplicates. Use paths relative to `memory/` so equal filenames stay distinct.
 
 Read-only: don't edit, create or delete any file, and don't build. No pushes, GitHub writes, or cluster, cloud, chain or Vercel changes. Run git as plain single commands (no pipes, loops, `$(...)` or `&&` chains), because some sessions refuse anything else. Don't print files that can hold secrets (`.env*`, `validator.toml`, stack configs); grep for the key you need.
 
-Sources, each at a freshly fetched head:
+Sources selected for <workstream or shared scope>, each at a freshly fetched head:
 
 - <repo>: `<path>` at `<ref>` (`<sha>`)<, checked out at `<worktree>` for plain file reads>
 - Read-only `gh` for PR context, e.g. `gh pr view <n> --repo <owner>/<repo> --json title,body,files`
@@ -49,8 +49,8 @@ Your assignment: judge whether the guides would get a fresh agent up to speed on
 
 For each PR:
 
-1. From its title and linked issue alone, use the guides to write down where you'd start, which invariants you'd protect and what you'd test, following the triggers in `AGENTS.md` to pick guides.
-2. Then read the body, the diff, the review threads and any later PR that fixed it. `gh pr view` misses inline threads; get them with `gh api graphql -F owner=<owner> -F name=<repo> -F number=<n> -F query=@"$HOME"/Developer/frontierism/context/skills/pr-address-feedback/review-threads.graphql`.
+1. From its title and linked issue alone, use the guides to write down where you'd start, which invariants you'd protect and what you'd test, following `AGENTS.md` to the workstream index and its relevant topics. For shared repos, note what you still need to identify the service. Record ambiguous routes or unnecessary reads.
+2. Then check the route against the changed paths. Read the body, the diff, the review threads and any later PR that fixed it. `gh pr view` misses inline threads; get them with `gh api graphql -F owner=<owner> -F name=<repo> -F number=<n> -F query=@"$HOME"/Developer/frontierism/context/skills/pr-address-feedback/review-threads.graphql`.
 3. Compare: what did the guides get right, and what did reviews or follow-ups have to fix that a guide line could have warned about?
 
 Hold proposals to the same bar as the accuracy audit: durable, not quickly learnable, and costly to miss.

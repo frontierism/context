@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""List the paths and code names in the agent-context guides that the source repos no longer have.
+"""Check references in all guides, a workstream or individual topics.
 
-Checks each backticked path, and each snake_case, SCREAMING_CASE, camelCase or kebab-case name,
-against every configured repo's origin default branch and the guide repo's working tree. It prints what it
-couldn't find, what it found only in repos that weren't just fetched, and names found only in the
-SDK or frontend, whose bindings lag hashi. It skips commands, flags and fenced blocks, and accepts a
-name or bare file name found anywhere, so its hits are leads and a clean run proves little. It only
-reads, so fetch the repos first.
-
-usage: stale-refs.py [guide ...] [--repo NAME=PATH ...]
+Resolve names under agent-context/memory. Optional agent-context/sources.json
+maps each workstream directory to repositories and survey pathspecs. The
+pathspecs limit the history survey, never the files checked for references.
+Pass --plan to list the selected guides and sources before fetching them.
 """
 
 import argparse
@@ -80,7 +76,7 @@ class Source:
             self._texts = []
             for f in self.paths:
                 path = self.root / f
-                if f.endswith((".md", ".mdx")) or not path.is_file():
+                if f.endswith((".md", ".mdx")) or f == "agent-context/sources.json" or not path.is_file():
                     continue
                 if path.stat().st_size < 2_000_000:
                     self._texts.append(path.read_text(errors="ignore"))
@@ -90,19 +86,25 @@ class Source:
         """Every identifier and kebab-case run in the code, plus the words inside each run."""
         if self._tokens is None:
             if self.ref:
-                runs = git(self.root, "grep", "-I", "-h", "-o", "-E", TOKEN, self.ref, *self.spec).stdout.split()
+                runs = self.grep("-E", TOKEN).split()
             else:
                 runs = [r for t in self.texts() for r in re.findall(TOKEN, t)]
             self._tokens = set(runs)
             self._tokens.update(part for run in self._tokens.copy() if "-" in run for part in run.split("-"))
         return self._tokens
 
+    def grep(self, *args, stdin=None):
+        result = git(self.root, "grep", "-I", "-h", "-o", *args, self.ref, *self.spec, stdin=stdin)
+        if result.returncode not in (0, 1):
+            raise SystemExit(f"{self.name}: git grep failed: {result.stderr.strip()}")
+        return result.stdout
+
     def contains(self, strings):
         if not self.ref:
             return {s for s in strings if any(s in t for t in self.texts())}
         patterns = "\n".join(strings) + "\n"
-        out = git(self.root, "grep", "-I", "-h", "-o", "-F", "-f", "-", self.ref, *self.spec, stdin=patterns)
-        return set(out.stdout.splitlines()) & strings
+        out = self.grep("-F", "-f", "-", stdin=patterns)
+        return set(out.splitlines()) & strings
 
 
 def load_git(name, root):
@@ -123,16 +125,19 @@ def load_git(name, root):
     ]
     fresh = bool(ages) and min(ages) <= 24
     state = f"fetched {min(ages):.1f}h ago" if fresh else "no fetch of this head in the last 24h  <- fetch first"
-    files = git(root, "ls-tree", "-r", "-z", "--name-only", ref).stdout.split("\0")
-    source = Source(name, root, [f for f in files if f], ref, fresh)
+    tree = git(root, "ls-tree", "-r", "-z", "--name-only", sha)
+    tree.check_returncode()
+    files = tree.stdout.split("\0")
+    source = Source(name, root, [f for f in files if f], sha, fresh)
     return source, f"{name:15} {branch} {sha[:9]}  ({state})"
 
 
 def load_guide_repo(name, root):
     # Tracked and untracked files, plus the gitignored artifacts the guides point to. Other
-    # ignored trees (target/, the local hashi/ study notes) could hide a dead path, so skip them.
-    out = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard").stdout
-    files = [f for f in out.split("\0") if f]
+    # ignored trees (target/, local study notes) could hide a dead path, so skip them.
+    listing = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    listing.check_returncode()
+    files = [f for f in listing.stdout.split("\0") if f and (root / f).exists()]
     for dirpath, dirnames, filenames in os.walk(root / "artifacts"):
         dirnames[:] = [d for d in dirnames if d not in {".git", "target", "node_modules"}]
         files += [os.path.relpath(os.path.join(dirpath, f), root) for f in filenames]
@@ -180,7 +185,7 @@ def classify(token, not_paths):
         for candidate in expand_braces(t):
             yield "path", candidate
         return
-    t = t.removesuffix("*")  # `hashi_monitor_*` names a prefix
+    t = t.removesuffix("*")  # `service_status_*` names a prefix
     if KEBAB.fullmatch(t):
         yield "kebab", t
         return
@@ -218,65 +223,76 @@ def found_in(kind, value, sources):
     return hits
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("guides", nargs="*", help="guide files or names (default: every guide)")
-    parser.add_argument("--repo", action="append", default=[], metavar="NAME=PATH", help="add or override a repo")
-    parser.add_argument("--config", type=Path, default=WORK_CONTEXT, help="private work context JSON")
-    args = parser.parse_args()
+def select_guides(memory, selectors):
+    """Return unique canonical files. Old symlinks are aliases, not extra guides."""
+    files = sorted(p for p in memory.rglob("*.md") if p.is_file() and not p.is_symlink())
+    if not files:
+        raise ValueError(f"no guides under {memory}")
+    if not selectors:
+        return files
+    selected = set()
+    for name in selectors:
+        path = Path(name).expanduser()
+        if not path.is_absolute():
+            if path.parts[:2] == ("agent-context", "memory"):
+                path = path.relative_to("agent-context/memory")
+            path = memory / path
+        if path.is_dir():
+            directory = path.resolve()
+            matches = [p for p in files if directory in p.parents and directory.is_relative_to(memory)]
+        else:
+            if path.suffix != ".md":
+                path = path.with_name(path.name + ".md")
+            canonical = path.resolve()
+            matches = [canonical] if canonical in files else []
+            if not matches and "/" not in name:
+                matches = [p for p in files if p.name == path.name]
+                if len(matches) > 1:
+                    choices = ", ".join(str(p.relative_to(memory)) for p in matches)
+                    raise ValueError(f"ambiguous guide {name}: {choices}")
+        if not matches:
+            raise ValueError(f"no such guide or workstream: {name}")
+        selected.update(matches)
+    return sorted(selected)
 
-    try:
-        config = json.loads(args.config.expanduser().read_text())
-        guide_repo = Path(config["guide_repo"]).expanduser()
-        guide_label = config.get("guide_repo_label", "guides")
-        repos = {name: Path(path).expanduser() for name, path in config["repos"].items()}
-        binding_path = config.get("bindings", "")
-        downstream_sources = set(config.get("downstream", []))
-        not_paths = NOT_PATHS.union(config.get("non_path_prefixes", []))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        parser.error(f"could not read work context at {args.config}: {error}")
 
-    memory = guide_repo / "agent-context/memory"
-    if not memory.is_dir():
-        parser.error(f"guide directory is missing: {memory}")
-    for spec in args.repo:
-        name, _, path = spec.partition("=")
-        repos[name] = Path(os.path.expanduser(path))
-    guides = []
-    for g in args.guides or sorted(p.name for p in memory.glob("*.md")):
-        path = Path(g) if os.sep in g else memory / (g if g.endswith(".md") else g + ".md")
-        if not path.is_file():
-            sys.exit(f"no such guide: {g}")
-        guides.append(path)
+def plan_audit(memory, guides, config, extra):
+    source_file = memory.parent / "sources.json"
+    scopes = json.loads(source_file.read_text()) if source_file.exists() else None
+    defaults = {name: config.get("survey_paths", {}).get(name, []) for name in config["repos"]}
+    plan = {}
+    for guide in guides:
+        relative = guide.relative_to(memory)
+        scope = relative.parts[0] if len(relative.parts) > 1 else "."
+        if scope not in plan:
+            if scope == "." or scopes is None:
+                repos = defaults.copy()
+            else:
+                if not isinstance(scopes, dict) or not isinstance(scopes.get(scope), dict):
+                    raise ValueError(f"declare sources for {scope} in {source_file}")
+                repos = scopes[scope].copy()
+            for name in extra:
+                repos.setdefault(name, [])
+            for name, filters in repos.items():
+                if name not in defaults and name not in extra:
+                    raise ValueError(f"{scope}: unknown repo {name} in {source_file}")
+                if not isinstance(filters, list) or not all(isinstance(f, str) for f in filters):
+                    raise ValueError(f"{scope}: expected a list of pathspecs for {name}")
+            plan[scope] = {"guides": [], "repos": repos}
+        plan[scope]["guides"].append(str(relative))
+    return plan
 
-    sources = {}
-    print("Sources:")
-    for name, root in repos.items():
-        if not (root / ".git").exists():
-            print(f"  {name:15} missing at {root}")
-            continue
-        source, line = load_git(name, root)
-        print("  " + line)
-        if source:
-            sources[name] = source
-    sources[guide_label], line = load_guide_repo(guide_label, guide_repo)
-    print("  " + line)
-    repo, _, subdir = binding_path.partition("/")
-    if repo in sources and subdir:
-        bindings = copy.copy(sources[repo])
-        bindings.name, bindings.spec = binding_path, ["--", subdir, ":!*.md", ":!*.mdx"]
-        sources[repo].spec = CODE + [":!" + subdir]
-        sources[binding_path] = bindings
 
+def check_guides(memory, guides, sources, not_paths, downstream_sources):
     refs = []
     for guide in guides:
         fenced = False
-        for n, text in enumerate(guide.read_text().splitlines(), 1):
+        for n, text in enumerate((memory / guide).read_text().splitlines(), 1):
             if text.lstrip().startswith("```"):
                 fenced = not fenced
             elif not fenced:
                 for token in re.findall(r"`([^`\n]+)`", text):
-                    refs += [(guide.name, n, kind, value) for kind, value in classify(token, not_paths)]
+                    refs += [(guide, n, kind, value) for kind, value in classify(token, not_paths)]
 
     found = {key: found_in(*key, sources) for key in {(kind, value) for _, _, kind, value in refs}}
     # A path missing from every tree may be one the code builds at runtime (an S3 prefix, a
@@ -301,10 +317,81 @@ def main():
         print(f"\nNot found ({len(missing)}; a path may be relative to a directory named nearby):")
         print("\n".join(missing))
     if downstream:
-        print(f"\nFound only in the SDK or frontend ({len(downstream)}; a hashi name here was probably removed):")
+        print(f"\nFound only in downstream sources ({len(downstream)}):")
         print("\n".join(downstream))
     if not missing and not downstream:
-        print("Nothing to check by hand.")
+        print("No flagged references. Verify semantics separately.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("guides", nargs="*", help="workstreams or guide paths (default: all)")
+    parser.add_argument("--repo", action="append", default=[], metavar="NAME=PATH", help="add or override a repo")
+    parser.add_argument("--config", type=Path, default=WORK_CONTEXT, help="private work context JSON")
+    parser.add_argument("--plan", action="store_true", help="show guide and source selection as JSON without scanning")
+    args = parser.parse_args()
+
+    try:
+        config = json.loads(args.config.expanduser().read_text())
+        guide_repo = Path(config["guide_repo"]).expanduser().resolve()
+        guide_label = config.get("guide_repo_label", "guides")
+        repos = {name: Path(path).expanduser() for name, path in config["repos"].items()}
+        binding_path = config.get("bindings", "")
+        downstream_sources = set(config.get("downstream", []))
+        not_paths = NOT_PATHS.union(config.get("non_path_prefixes", []))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        parser.error(f"could not read work context at {args.config}: {error}")
+
+    memory = guide_repo / "agent-context/memory"
+    if not memory.is_dir():
+        parser.error(f"guide directory is missing: {memory}")
+    extra = {}
+    for spec in args.repo:
+        name, _, path = spec.partition("=")
+        if not name or not path:
+            parser.error("--repo expects NAME=PATH")
+        extra[name] = Path(path).expanduser()
+    try:
+        guides = select_guides(memory, args.guides)
+        plan = plan_audit(memory, guides, config, extra)
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        parser.error(str(error))
+    if args.plan:
+        print(json.dumps(plan, indent=2))
+        return
+
+    repos.update(extra)
+    selected = {name for group in plan.values() for name in group["repos"]}
+    sources = {}
+    print("Sources:")
+    for name in sorted(selected):
+        root = repos[name]
+        if not (root / ".git").exists():
+            print(f"  {name:15} missing at {root}")
+            continue
+        source, line = load_git(name, root)
+        print("  " + line)
+        if source:
+            sources[name] = source
+    sources[guide_label], line = load_guide_repo(guide_label, guide_repo)
+    print("  " + line)
+    repo, _, subdir = binding_path.partition("/")
+    if repo in sources and subdir:
+        bindings = copy.copy(sources[repo])
+        bindings.name, bindings.spec = binding_path, ["--", subdir, ":!*.md", ":!*.mdx"]
+        sources[repo].spec = CODE + [":!" + subdir]
+        sources[binding_path] = bindings
+
+    # A symbol from an unrelated workstream must not hide a missing reference.
+    for scope, group in plan.items():
+        names = set(group["repos"]) | {guide_label}
+        if repo in names:
+            names.add(binding_path)
+        print(f"\nGuides in {scope}:")
+        scoped = {n: s for n, s in sources.items() if n in names}
+        check_guides(memory, group["guides"], scoped, not_paths, downstream_sources)
+    if selected - sources.keys():
+        sys.exit("Incomplete scan: one or more source repos unavailable.")
 
 
 if __name__ == "__main__":

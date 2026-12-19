@@ -16,7 +16,7 @@
 
 1. `gh pr view <ref> --json number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,commits,files`
 2. If it's merged or closed, skip it and say so. If `author` isn't Sid (`gh api user --jq .login`), change nothing: no commits, pushes or body edits. Report what you would change instead.
-3. Read `git-and-prs.md`, the repo's own `CLAUDE.md` and `AGENTS.md`, and every topic guide in `AGENTS.md` whose area the PR touches.
+3. Read the target repo's `CLAUDE.md` and `AGENTS.md` when present. For private work guides, start at `memory/AGENTS.md` and read `git-and-prs.md`. Use the PR's changed paths to select each relevant workstream README and only the matching topics. A shared repo can span several projects.
 4. If the base isn't the default branch, it's stacked: find the parent with `gh pr list --head <base>`, and PRs stacked on this one with `gh pr list --base <head>`.
 5. For skills that read or change code, get a checkout of the PR head:
    - If the current checkout is on the head branch and matches `headRefOid` (or is ahead of it), use it.
@@ -28,7 +28,7 @@
 
 - Add new commits once a PR has review comments or PRs stacked on it, so reviewers see what changed. Amending a leaf is fine before that. Check the repository's approval rules before force-pushing. Rebase only when Sid asks (running `pr-rebase` is asking).
 - Use the PR title's `[tag]` in commit subjects, and say what changed, not "address review".
-- Before committing, run the repo's pre-push checks for the touched code (for hashi, "Before pushing" in `hashi-development.md`). Stage only the files you changed; never `git add -A`.
+- Before committing, run the repo's pre-push checks for the touched code and the applicable workstream’s pre-push guidance. Stage only the files you changed; never `git add -A`.
 - Push with `git push origin HEAD:refs/heads/<head>`, adding `--force-with-lease=refs/heads/<head>:<old-head>` after an amend. If it's rejected because the branch moved, stop and tell Sid.
 - If PRs are stacked on this one, list them in the report. Don't rebase them unless Sid asks.
 - Never reply to, react to or resolve review comments, request reviews, or mark the PR ready. `pr-groom`'s edits to Sid's own PR title and body, and `pr-rebase`'s base changes and `Stacked on` line updates, are the only GitHub writes besides pushes.
