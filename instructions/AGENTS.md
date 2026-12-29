@@ -2,6 +2,8 @@
 
 `~/Developer/frontierism` is the local home for the [frontierism GitHub organization](https://github.com/frontierism). Give each independent project one GitHub repository and one matching checkout at `~/Developer/frontierism/<repo>`. Keep the organization folder itself outside Git. For new projects, create the GitHub repository in `frontierism` and clone it here.
 
+`~/Developer/frontierism/AGENTS.md` is a symlink to `context/instructions/AGENTS.md`. Edit the [tracked file in `frontierism/context`](https://github.com/frontierism/context/blob/main/instructions/AGENTS.md), then commit and push from `~/Developer/frontierism/context`.
+
 ## New repositories
 
 - Default to public visibility. Use private visibility when Siddharth explicitly requests it.
