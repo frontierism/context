@@ -15,6 +15,8 @@ The user's chosen source and Notion destination govern scope. A request to build
 
 ## Course boundaries
 
+For an ad hoc video, discussion or article outside a course, follow [source-to-notion](../source-to-notion/SKILL.md) and its standalone study format. A shared lecturer or publisher alone does not establish course membership.
+
 Each course gets its own Notion root, private archive, and publication ledger. Never reuse Civilization destinations as defaults for a new course. Course ordinals are local: `game-theory/01` and `civilization/01` are different identities. A lecture added to an existing course reuses that course's verified destination and page identity.
 
 Read [references/courses.md](references/courses.md) to discover a collection, prepare its private profile, or resume an archive. It defines the identity and destination checks, supported numbering, and extraction commands. Do not import another course merely because the user asks to maintain this skill.

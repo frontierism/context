@@ -2,7 +2,17 @@
 
 Begin the body with **Executive summary**, followed by a visible link to the original source and a compact creator/edition line when useful. State the central question, answer, operative mechanism or reasoning, principal evidence, and consequential tension at a depth appropriate to the source. Do not repeat a large title or metadata table before the summary; native properties hold filterable metadata.
 
-A useful progression is:
+## Ad hoc standalone studies
+
+Give the reader the source's argument as it unfolded. Choose a title and foundational question that the creator would recognize. Open with the answer in the creator's own terms. For a long discussion, a short **Start here** thought experiment with a folded answer can make the choice or constraint concrete. Build it from a dilemma in the source. Identify invented examples as illustrations and keep the answer faithful to the speaker's reasoning.
+
+Explain why the speaker thinks one step follows from the last. Distinguish what they report, believe, suspect, predict, want and recommend. Preserve forceful, offensive or speculative claims in attributed prose, including who they concern. Avoid quietly improving the argument, weakening its meaning or presenting allegations as established facts. Preserve genuine audience challenges, replies, concessions and inconsistencies where they arise. Keep the recording date, conditions on forecasts and links to the relevant moments.
+
+Read the page with comments closed. The reader should be able to retell the argument without encountering your verdict, outside evidence, retrospective corrections or an invented debate. Apply this check to the title, summary, headings, toggles, recall prompts and link descriptions. Put the independent assessment in [comments](publishing.md#comments-on-standalone-studies), including a comparison of conflicting passages if useful. A folded critique is still part of the page.
+
+## Other analysis formats
+
+For a collection or an explicitly requested critical analysis, adapt the following progression to the requested format.
 
 1. **The question and stakes:** what is being explained or decided, against which alternative, and why does it matter?
 2. **Understand it from first principles:** define the necessary concepts and explain the causal, logical, or institutional step. Use a clearly labeled example when helpful.

@@ -1,11 +1,13 @@
 ---
 name: source-to-notion
-description: Read a supplied article, essay, paper, book excerpt, podcast, or video and publish source-backed analysis in Notion, or return a private draft for a collection coordinator. Explain core ideas from first principles, reconstruct reasoning, assess evidence and cruxes, and adapt the depth and structure to the source. Use for new source analysis, not recommendations or research across an existing Notion collection.
+description: Read a supplied article, essay, paper, book excerpt, podcast, or video and create or refresh its Notion study, including ad hoc standalone sources. Explain the creator’s reasoning from first principles and check the evidence. Also supports private drafts for a collection coordinator. Use other skills for recommendations or research across an existing collection.
 ---
 
 # Source to Notion
 
-Turn the source into a durable reading companion: an executive summary, core ideas explained from first principles, relevant philosophical or disciplinary context, and an assessment of the reasoning, evidence, and decisive assumptions. Use the same analytical method across platforms; a YouTube upload, Spotify episode, or Substack post changes how the material is acquired, not the standard of understanding.
+Help the reader understand the creator’s question, answer and reasoning from first principles. Check the evidence with the same care across platforms. Follow the requested reading format when deciding where to put that work.
+
+**For an ad hoc, standalone study, keep the reading page in the source’s perspective.** This includes revisions. Preserve the speaker’s claims, motives as stated, degree of certainty, examples, disagreements and changes of mind. Put independent fact-checks, later developments, outside citations and your own analysis in [native Notion comments on the relevant passages](references/publishing.md#comments-on-standalone-studies). Keep the summary, headings and folded answers free of editorial judgments. Apply this convention to one-off sources even when their creator also teaches a course. Course lectures and coordinated collections retain their own formats.
 
 Adapt the depth to the material and the user's purpose. Explain directly; do not force a philosophical framework onto a source that does not need one. Recall questions can support learning; an interactive Socratic session starts only when explicitly requested by name.
 
@@ -40,7 +42,7 @@ With partial access, identify the exact gap and mark the analysis Partial. With 
 
 ## Understand and analyze
 
-Read [references/analysis.md](references/analysis.md) for the shared analytical method. Reconstruct the strongest defensible account of what the source establishes, explain the difficult inferential or causal step, then test it. Keep the source's claims, independently established context, explanatory models/analogies, and your assessment distinguishable.
+Read [references/analysis.md](references/analysis.md) for the shared analytical method. Reconstruct what the source actually argues, including the difficult inferential or causal step. Test it separately. If a stronger version requires an extra premise, identify that as your interpretation and keep it with the assessment.
 
 Source format determines acquisition; the actual argument and user's question determine the analysis. Blend these emphases for mixed sources rather than assigning a rigid mode:
 
@@ -53,7 +55,7 @@ Locate consequential attributed claims in the source. Use verified sections, tim
 
 ## Compose the page
 
-Read [references/page-design.md](references/page-design.md). Start with an executive summary and a visible original-source link, then explain the central question, concepts, reasoning, evidence, crux, and limitations in connected prose. Scale depth to the source. Use a source map and detailed located notes when they aid navigation; use explained connections and folded recall answers when they aid study. A source need not fit every heading or ideological lens.
+Read [references/page-design.md](references/page-design.md) and follow the relevant format. Start with an executive summary and a visible original-source link. Scale depth to the source. Use source locations to support navigation and folded recall answers when they aid study.
 
 Publish original explanation and paraphrase with brief necessary quotations within applicable limits. Record edition/rights provenance privately. Original historical texts may be public domain while modern translations, introductions, annotations, and images remain protected; public accessibility alone does not authorize full republication.
 

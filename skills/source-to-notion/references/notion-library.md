@@ -4,6 +4,10 @@ These conventions cover direct source records and ordinary batches in the mixed 
 
 ## Destination and full-page database
 
+For a request to continue an existing ad hoc or standalone collection, use its verified destination. Check `${XDG_DATA_HOME:-$HOME/.local/share}/source-to-notion/standalone/destination.json` when available. Confirm the live parent and check the source ID and canonical URL there, including on a refresh. If the profile is missing, inspect prior standalone studies and their parent. Keep the existing schema and views. A common creator alone does not make a standalone study part of a course.
+
+For the mixed Research Library, use the following configuration.
+
 Read `${XDG_CONFIG_HOME:-$HOME/.config}/source-to-notion/destination.json`. Version 2 uses `schema_version`, `hub_kind` (`database`), `hub_url`, `database_id`, `data_source_id`, and `default_view_id`. These private destination IDs stay outside the public repository; they are not credentials.
 
 Fetch the configured database and live schema. The database itself is the hub, with a **list** as its main view. Do not create a wrapper page containing a nested database. Use its data source ID as the parent for analysis pages. A database ID is not a regular parent page ID.

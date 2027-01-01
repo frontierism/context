@@ -22,6 +22,16 @@ Fetch the current page immediately before editing and compare the affected regio
 
 Use a documented property-update operation for metadata. Do not assume that a content-edit command applies an accompanying property field. Fetch the stored values afterward. QA/production review and the learner's reading progress are separate concepts; updating tags or layout does not advance a substantive review date.
 
+## Comments on standalone studies
+
+For an authorized standalone study in the reader's private Notion workspace, place your independent analysis in native comments. Use the same approach when moving prior inline criticism out of an existing study. Keep consequential checks and useful objections. Skip repetitive cautions. A short comment can identify the claim, give the finding or competing explanation, link the evidence and explain what remains open. Date later developments. Keep the source's own questions and answers in the body.
+
+1. Fetch the page with discussions and inspect existing comments, including resolved ones, before changing it. Preserve the reader's text, threads and anchors. Edit around commented passages. Reuse existing work and avoid reposting a resolved check. Save the intended comments with their passages privately.
+2. Finish the body first. Read back the saved text and select a short, unique phrase within a single block for each comment. Use the Notion connector's create-comment operation with `page_id`, `selection_with_ellipsis` and inline `markdown` links. Check that the first comment landed on its intended passage before posting the rest. Avoid tagging other people.
+3. Fetch with `include_discussions` and read the threads with get-comments, following omissions and cursors. Match discussion IDs, full selections or block targets, wording and links. The short context in the thread list may be abbreviated. Check the page's actual highlighted span. Record anchors and IDs in the private publication ledger. On a timeout or partial run, reconcile live threads before retrying.
+
+If native comments are unavailable, a target cannot be matched safely or publication is outside the authorized audience, keep those notes in a private draft and report the gap. Leave the reading text free of an appended critique. Draft-only and explicitly requested fact-check workflows retain their own delivery rules.
+
 ## Readback and closure
 
 Fetch every changed page completely, including continuation results or paginated children. Require the expected identity and parent, no truncation, and no unresolved unsupported blocks. Compare the complete body and metadata with the intended result, allowing only understood lossless serialization differences. Counts, matching lengths, successful HTTP responses, or valid links alone do not establish fidelity.
