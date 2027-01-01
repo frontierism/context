@@ -22,6 +22,6 @@
 
 ## Personal tooling
 
-- In Codex and ChatGPT Work, use the built-in browser. Use Chrome when Siddharth asks or when the required signed-in session is only available there.
+- In Codex and ChatGPT Work, prefer the built-in browser. Use Chrome through the browser extension when Siddharth explicitly requests it or when a required signed-in session is only available there. Avoid controlling Chrome through native desktop automation unless explicitly requested, so Siddharth can continue working uninterrupted.
 - Use Cursor or Grok Build for GUI editing and Vim for terminal and Git editing. Maintain the Mac configuration in `frontierism/setup`.
 - Use Notion as the primary reading and editing workspace. Use Obsidian for explicitly requested local copies or tasks. Keep Notion hubs and nested collections in list views, and omit page icons on study pages and guides.
