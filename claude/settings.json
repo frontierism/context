@@ -36,7 +36,8 @@
   "enabledPlugins": {
     "exa@claude-plugins-official": true,
     "engineering@synced": false,
-    "cc-plugin-you-should-know@builtin": true
+    "cc-plugin-you-should-know@builtin": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {},
   "modelSettings": {
