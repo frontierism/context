@@ -5,6 +5,11 @@ Shared [skills](skills/README.md), [Claude Code mods](mods/README.md), and
 
 ## Install
 
+On a new Mac, run the [Mac provisioner](https://github.com/frontierism/setup/blob/main/provision/README.md#new-machine)
+first. It supplies Claude Code and the `rust-analyzer` executable. The installer
+below uses the Claude CLI to install the official Rust plugin for your user
+account. The first install needs network access to the marketplace.
+
 ```sh
 mkdir -p ~/Developer/frontierism
 git clone https://github.com/frontierism/context.git ~/Developer/frontierism/context

@@ -1,5 +1,6 @@
 """Installer safety checks using temporary homes; never install apps or change this Mac."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -9,6 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = "rust-analyzer-lsp@claude-plugins-official"
 
 
 class InstallerTests(unittest.TestCase):
@@ -21,15 +23,36 @@ class InstallerTests(unittest.TestCase):
         self.home = self.directory / "test home"
         self.home.mkdir()
         for name in ("install.sh", "lib/install-links.sh", "skills/install.sh", "mods/install.sh",
-                     "claude/install.sh", "claude/cw", "claude/statusline-command.sh",
-                     "claude/settings.json", "instructions/AGENTS.md", "instructions/CLAUDE.md"):
+                     "claude/install.sh", "claude/install_rust_plugin.py", "claude/rex_settings.py",
+                     "claude/cw", "claude/statusline-command.sh", "claude/settings.json",
+                     "instructions/AGENTS.md", "instructions/CLAUDE.md"):
             destination = self.repo / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, destination)
         self.claude = self.home / ".claude/skills"
         self.codex = self.home / ".agents/skills"
-        self.env = {**os.environ, "HOME": str(self.home), "PATH": "/usr/bin:/bin",
+        self.env = {**os.environ, "HOME": str(self.home), "PATH": f"{self.directory}:/usr/bin:/bin",
                     "CLAUDE_CONFIG_DIR": str(self.home / ".claude")}
+        self.env.pop("CLAUDE_CODE_PLUGIN_CACHE_DIR", None)
+        self.plugins = self.home / ".claude/plugins"
+        self.cli = self.directory / "claude"
+        self.cli.write_text("""#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import sys
+
+plugins = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "plugins"
+plugins.mkdir(exist_ok=True)
+with (plugins / "calls").open("a") as calls:
+    print(*sys.argv[1:], file=calls)
+path = plugins / "cache" / "rust-analyzer-lsp"
+path.mkdir(parents=True, exist_ok=True)
+(path / "README.md").touch()
+entry = {"scope": sys.argv[5], "installPath": str(path)}
+(plugins / "installed_plugins.json").write_text(json.dumps({"plugins": {sys.argv[3]: [entry]}}))
+""")
+        self.cli.chmod(0o755)
         self.add_item("skills", "example")
         self.add_item("mods", "example-mod")
 
@@ -146,6 +169,7 @@ class InstallerTests(unittest.TestCase):
         settings.write_text('{"theme": "dark"}')
         self.run_installer(component="claude", expected=1)
         self.assertEqual(settings.read_text(), '{"theme": "dark"}')
+        self.assertFalse(self.plugins.exists())
         self.assertEqual((settings.parent / "statusline-command.sh").resolve(),
                          (self.repo / "claude/statusline-command.sh").resolve())
         self.assertEqual((self.home / ".local/bin/cw").resolve(), (self.repo / "claude/cw").resolve())
@@ -155,6 +179,88 @@ class InstallerTests(unittest.TestCase):
         backups = list(settings.parent.glob("settings.json.backup.*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), '{"theme": "dark"}')
+        self.assertTrue((self.plugins / "installed_plugins.json").exists())
+
+    def test_user_plugin_is_installed_once_and_checked_offline(self):
+        self.run_installer()
+        self.run_installer("--check")
+        self.run_installer()
+        calls = self.plugins / "calls"
+        expected = [f"plugin install {PLUGIN} --scope user"]
+        self.assertEqual(calls.read_text().splitlines(), expected)
+        shutil.rmtree(self.plugins / "cache")
+        result = self.run_installer("--check", component="claude", expected=1)
+        self.assertIn(f"missing  {PLUGIN}", result.stderr)
+        self.assertEqual(calls.read_text().splitlines(), expected)
+        self.assertFalse((self.plugins / "cache").exists())
+        self.run_installer(component="claude")
+        self.assertEqual(calls.read_text().splitlines(), expected * 2)
+
+    def test_fresh_mac_after_rex_setup_preserves_hook_and_installs_plugin(self):
+        settings = self.home / ".claude/settings.json"
+        settings.parent.mkdir()
+        saved = (self.repo / "claude/settings.json").read_text()
+        for flag in ("", " --feature-session-naming=false"):
+            with self.subTest(flag=flag):
+                expected = saved.replace("--agent claude ", f"--agent claude{flag} ")
+                hook = json.loads(expected)["hooks"]["SessionStart"]
+                starter = json.dumps({"hooks": {"SessionStart": hook}})
+                settings.write_text(starter)
+                self.run_installer("--check", component="claude", expected=1)
+                self.assertEqual(settings.read_text(), starter)
+                self.assertFalse(self.plugins.exists())
+                self.run_installer()
+                self.assertEqual(settings.read_text(), expected)
+                backups = list(settings.parent.glob("settings.json.backup.*"))
+                self.assertEqual([path.read_text() for path in backups], [starter])
+                self.assertTrue((self.plugins / "installed_plugins.json").exists())
+                self.run_installer("--check")
+                self.run_installer()
+                self.assertEqual(list(settings.parent.glob("settings.json.backup.*")), backups)
+                backups[0].unlink()
+                shutil.rmtree(self.plugins)
+
+    def test_rex_hook_with_other_local_settings_still_requires_review(self):
+        settings = self.home / ".claude/settings.json"
+        settings.parent.mkdir()
+        hook = json.loads((self.repo / "claude/settings.json").read_text())["hooks"]["SessionStart"]
+        local = json.dumps({"hooks": {"SessionStart": hook}, "theme": "dark"})
+        settings.write_text(local)
+        self.run_installer(component="claude", expected=1)
+        self.assertEqual(settings.read_text(), local)
+        self.assertFalse(self.plugins.exists())
+
+    def test_project_plugin_does_not_count_as_user_installation(self):
+        self.run_installer(component="claude")
+        registry = self.plugins / "installed_plugins.json"
+        data = json.loads(registry.read_text())
+        data["plugins"][PLUGIN][0]["scope"] = "project"
+        registry.write_text(json.dumps(data))
+        self.run_installer("--check", component="claude", expected=1)
+        self.run_installer(component="claude")
+        self.assertEqual(json.loads(registry.read_text())["plugins"][PLUGIN][0]["scope"], "user")
+
+    def test_plugin_install_must_leave_a_real_installation(self):
+        self.cli.write_text("#!/bin/sh\nexit 0\n")
+        result = self.run_installer(component="claude", expected=1)
+        self.assertIn("missing after installation", result.stderr)
+        self.assertFalse(self.plugins.exists())
+
+    def test_pull_does_not_try_to_install_plugins(self):
+        settings = self.home / ".claude/settings.json"
+        settings.parent.mkdir()
+        shutil.copy2(self.repo / "claude/settings.json", settings)
+        self.run_installer("--pull", component="claude")
+        self.assertFalse(self.plugins.exists())
+
+    def test_missing_claude_can_be_retried_without_changing_settings(self):
+        self.cli.rename(self.home / "saved-cli")
+        result = self.run_installer(component="claude", expected=1)
+        self.assertIn("missing  Claude Code", result.stderr)
+        (self.home / "saved-cli").rename(self.home / ".local/bin/claude")
+        self.run_installer(component="claude")
+        self.assertEqual((self.home / ".claude/settings.json").read_bytes(),
+                         (self.repo / "claude/settings.json").read_bytes())
 
     def test_invalid_arguments_fail_before_doing_any_work(self):
         for component in (None, "skills", "mods", "claude"):

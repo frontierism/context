@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Link the Claude scripts and sync its app-written settings as a regular file.
+# Link the Claude scripts, sync user settings and install the Rust plugin.
 set -euo pipefail
 umask 077
 
@@ -55,6 +55,18 @@ failed=0
 link_agent_item "$root/cw" "$HOME/.local/bin/cw" "$check" true || failed=1
 link_agent_item "$root/statusline-command.sh" "$settings_dir/statusline-command.sh" "$check" true || failed=1
 
+# On a fresh Mac the dotfile installer can create settings with just Rex's
+# session hook. Keep its session-naming choice when applying the template.
+rex_state=""
+if [[ -f "$user_settings" && ! -L "$user_settings" ]] && ! cmp -s "$source_settings" "$user_settings"; then
+    rendered="$(mktemp)"
+    trap 'rm -f "$rendered"' EXIT
+    rex_state="$(python3 "$root/rex_settings.py" "$source_settings" "$user_settings" "$rendered")"
+    if [[ -s "$rendered" ]]; then
+        source_settings="$rendered"
+    fi
+fi
+
 if cmp -s "$source_settings" "$user_settings"; then
     echo "ok       $user_settings"
 elif [[ -L "$user_settings" || ( -e "$user_settings" && ! -f "$user_settings" ) ]]; then
@@ -64,7 +76,7 @@ elif [[ ! -f "$user_settings" ]] && ! $check; then
     mkdir -p "$settings_dir"
     copy_settings "$source_settings" "$user_settings"
     echo "copied   $user_settings"
-elif [[ "$mode" == --push ]]; then
+elif [[ "$mode" == --push || ( -z "$mode" && "$rex_state" == starter ) ]]; then
     backup="$(mktemp "$user_settings.backup.XXXXXX")"
     cp -p "$user_settings" "$backup"
     copy_settings "$source_settings" "$user_settings"
@@ -72,6 +84,11 @@ elif [[ "$mode" == --push ]]; then
 else
     echo "drift    $user_settings differs or is missing"
     failed=1
+fi
+
+# Plugin installation can write settings. Leave divergent local files alone.
+if [[ "$failed" == 0 ]]; then
+    python3 "$root/install_rust_plugin.py" "$settings_dir" "$mode" || failed=1
 fi
 
 exit "$failed"
